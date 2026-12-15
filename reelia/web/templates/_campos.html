@@ -14,6 +14,13 @@
       <label>m² totales<input name="m2" inputmode="numeric" value="{{ d.m2_totales or '' }}"></label>
       <label class="check"><input type="checkbox" name="cochera" {{ 'checked' if d.cochera }}> Tiene cochera</label>
     </div>
+    <h3 class="sub-seccion">Texto adicional en la ficha <small>(opcional)</small></h3>
+    <div class="campos">
+      <label>Precio anterior <small class="nota">(se muestra tachado)</small><input name="precio_anterior" inputmode="numeric" placeholder="Ej: 80000" value="{{ d.precio_anterior if d.precio_anterior is not none else '' }}"></label>
+      <label>Etiqueta destacada<input name="texto_destacado" maxlength="28" placeholder="Ej: ¡Rebajado!, Oportunidad" value="{{ d.texto_destacado or '' }}"></label>
+      <label class="doble">Texto adicional<input name="texto_extra" maxlength="140" placeholder="Ej: Acepta permuta · Financiación en cuotas" value="{{ d.texto_extra or '' }}"></label>
+    </div>
+    <p class="nota">Con precio anterior, la ficha muestra “Antes <s>USD 80.000</s>” y el descuento (ej. −12%) si no ponés una etiqueta. El texto adicional aparece abajo de las características.</p>
     <label class="check ia"><input type="checkbox" name="ficha" {{ 'checked' if d.get('ficha', True) }}>
       <span><strong>Mostrar esta ficha durante todo el video</strong>
       Operación, precio, tipo, ubicación y características quedan fijos arriba de principio a fin.</span></label>

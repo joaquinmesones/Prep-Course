@@ -632,6 +632,9 @@ def datos_del_formulario(f, carpeta, logo_actual=None):
         "banos": numero(f.get("banos")),
         "m2_totales": numero(f.get("m2")),
         "cochera": bool(f.get("cochera")),
+        "precio_anterior": numero(f.get("precio_anterior")),
+        "texto_destacado": f.get("texto_destacado", "").strip()[:28],
+        "texto_extra": " ".join(f.get("texto_extra", "").split())[:140],
         "inmobiliaria": f.get("inmobiliaria", "").strip(),
         "asesor": f.get("asesor", "").strip(),
         "whatsapp": f.get("whatsapp", "").strip(),
@@ -990,7 +993,9 @@ def voz_guion():
          "ubicacion": f.get("ubicacion", "").strip(), "moneda": f.get("moneda", "USD"),
          "precio": numero(f.get("precio")), "ambientes": numero(f.get("ambientes")),
          "dormitorios": numero(f.get("dormitorios")), "banos": numero(f.get("banos")),
-         "m2_totales": numero(f.get("m2")), "cochera": bool(f.get("cochera"))}
+         "m2_totales": numero(f.get("m2")), "cochera": bool(f.get("cochera")),
+         "precio_anterior": numero(f.get("precio_anterior")),
+         "texto_extra": " ".join(f.get("texto_extra", "").split())[:140]}
     return {"guion": reelia_fotos.generar_guion(d)}
 
 

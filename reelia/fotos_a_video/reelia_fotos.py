@@ -116,6 +116,12 @@ def formatear_precio(d):
 
 
 # ------------------------------------------------------------ guion de la voz
+def decir_precio(texto):
+    moneda, monto = texto.split(" ", 1)
+    nombre = {"USD": "dólares", "U$S": "dólares", "ARS": "pesos", "$": "pesos"}.get(moneda, moneda)
+    return f"{monto} {nombre}"
+
+
 def generar_guion(d):
     """Guion corto en español rioplatense a partir de los datos."""
     partes = []
@@ -145,10 +151,18 @@ def generar_guion(d):
     if d.get("cochera"):
         partes.append("Además, cuenta con cochera.")
     precio = formatear_precio(d)
+    antes, _ = rebaja(d)
+    if precio and antes:
+        partes.append(f"Antes costaba {decir_precio(antes)}, y ahora sale "
+                      f"{decir_precio(precio)}.")
+        precio = None
     if precio:
         moneda, monto = precio.split(" ", 1)
         nombre = {"USD": "dólares", "U$S": "dólares", "ARS": "pesos", "$": "pesos"}.get(moneda, moneda)
         partes.append(f"Su valor es de {monto} {nombre}.")
+    if d.get("texto_extra"):
+        extra = " ".join(str(d["texto_extra"]).replace("·", ",").replace("|", ",").split())
+        partes.append(extra.replace(" ,", ",").strip(" ,.") + ".")
     partes.append(d.get("cta", "Escribinos por WhatsApp y coordiná tu visita."))
     return " ".join(partes).replace("  ", " ")
 
@@ -278,9 +292,40 @@ def caracteristicas(d):
     return c
 
 
+def partir_lineas(dr, texto, fuente_, ancho, maximo=3):
+    """Corta un texto en líneas que entren en el ancho (como mucho `maximo` líneas)."""
+    lineas, actual = [], ""
+    for palabra in texto.split():
+        prueba = f"{actual} {palabra}".strip()
+        if dr.textlength(prueba, font=fuente_) > ancho and actual:
+            lineas.append(actual)
+            actual = palabra
+        else:
+            actual = prueba
+    if actual:
+        lineas.append(actual)
+    if len(lineas) > maximo:
+        lineas = lineas[:maximo]
+        while dr.textlength(lineas[-1] + "…", font=fuente_) > ancho and " " in lineas[-1]:
+            lineas[-1] = lineas[-1].rsplit(" ", 1)[0]
+        lineas[-1] += "…"
+    return lineas
+
+
+def rebaja(d):
+    """(precio anterior formateado, % de descuento) si hay un precio anterior mayor al actual."""
+    anterior, actual = d.get("precio_anterior"), d.get("precio")
+    if not isinstance(anterior, (int, float)) or anterior <= 0:
+        return None, None
+    texto = formatear_precio({"precio": anterior, "moneda": d.get("moneda", "USD")})
+    if isinstance(actual, (int, float)) and 0 < actual < anterior:
+        return texto, round((anterior - actual) * 100 / anterior)
+    return texto, None
+
+
 def placa_ficha(d, marca):
-    """Ficha fija arriba, visible todo el video: operación + precio, tipo · ubicación
-    y características (ambientes, dormitorios, baños, m², cochera)."""
+    """Ficha fija arriba, visible todo el video: operación + precio, precio anterior tachado
+    con etiqueta de rebaja, tipo · ubicación, características y un texto adicional."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(img)
     horizontal = es_horizontal()
@@ -289,12 +334,20 @@ def placa_ficha(d, marca):
     pad = 30 if horizontal else 34
     f_chip = fuente(FUENTE_BOLD, 34 if horizontal else 38)
     f_precio = fuente(FUENTE_BOLD, 60 if horizontal else 70)
+    f_antes = fuente(FUENTE_SEMI, 32 if horizontal else 38)
+    f_etiqueta = fuente(FUENTE_BOLD, 28 if horizontal else 32)
     f_sub = fuente(FUENTE_SEMI, 36 if horizontal else 42)
     f_car = fuente(FUENTE_SEMI, 32 if horizontal else 38)
+    f_extra = fuente(FUENTE_SEMI, 32 if horizontal else 38)
     interior = ancho - 2 * pad
+    paso_linea = 46 if horizontal else 54
 
     op = d.get("operacion", "Venta").upper()
     precio = formatear_precio(d) or "Consultá el precio"
+    antes, descuento = rebaja(d)
+    etiqueta = (d.get("texto_destacado") or "").strip().upper()[:28]
+    if not etiqueta and descuento:
+        etiqueta = f"-{descuento}%"
     sub = " · ".join(x for x in (str(d.get("tipo", "")).capitalize(), d.get("ubicacion", "")) if x)
     # características en una o dos líneas según entren
     lineas_car, actual = [], ""
@@ -307,12 +360,16 @@ def placa_ficha(d, marca):
             actual = prueba
     if actual:
         lineas_car.append(actual)
+    extra = partir_lineas(dr, " ".join(str(d.get("texto_extra") or "").split()), f_extra, interior)
 
     alto_chip = 58 if horizontal else 64
-    alto = pad + max(alto_chip, 74 if horizontal else 86)
+    alto_fila_rebaja = (52 if horizontal else 60) if (antes or etiqueta) else 0
+    alto = pad + max(alto_chip, 74 if horizontal else 86) + alto_fila_rebaja
     if sub:
         alto += 54 if horizontal else 62
-    alto += len(lineas_car) * (46 if horizontal else 54) + (8 if lineas_car else 0) + pad - 10
+    alto += len(lineas_car) * paso_linea + (8 if lineas_car else 0)
+    alto += len(extra) * paso_linea + (14 if extra else 0)
+    alto += pad - 10
     x0, y0 = m, m
     dr.rounded_rectangle((x0, y0, x0 + ancho, y0 + alto), radius=30, fill=(12, 12, 14, 168))
     dr.rectangle((x0, y0 + 26, x0 + 8, y0 + alto - 26), fill=marca + (255,))
@@ -326,6 +383,25 @@ def placa_ficha(d, marca):
         f_precio = fuente(FUENTE_BOLD, f_precio.size - 4)
     dr.text((x + tw + 70, y - 2), precio, font=f_precio, fill="white")
     y += (74 if horizontal else 86)
+    if alto_fila_rebaja:  # "Antes USD 80.000" tachado + etiqueta (rebaja, oportunidad...)
+        xr = x
+        if antes:
+            dr.text((xr, y + 4), "Antes", font=f_antes, fill=(200, 200, 200))
+            xr += dr.textlength("Antes ", font=f_antes)
+            tw_a = dr.textlength(antes, font=f_antes)
+            dr.text((xr, y + 4), antes, font=f_antes, fill=(200, 200, 200))
+            caja = dr.textbbox((xr, y + 4), antes, font=f_antes)
+            medio = (caja[1] + caja[3]) // 2 + 1
+            dr.line((xr - 4, medio, xr + tw_a + 4, medio), fill=marca + (255,), width=5)
+            xr += tw_a + 26
+        if etiqueta:
+            te = dr.textlength(etiqueta, font=f_etiqueta)
+            alto_e = 44 if horizontal else 50
+            dr.rounded_rectangle((xr, y + 2, xr + te + 36, y + 2 + alto_e), radius=10,
+                                 fill=(255, 255, 255, 245))
+            dr.text((xr + 18, y + 2 + (alto_e - f_etiqueta.size) // 2 - 3), etiqueta,
+                    font=f_etiqueta, fill=marca + (255,))
+        y += alto_fila_rebaja
     if sub:
         while dr.textlength(sub, font=f_sub) > interior and f_sub.size > 26:
             f_sub = fuente(FUENTE_SEMI, f_sub.size - 2)
@@ -336,27 +412,14 @@ def placa_ficha(d, marca):
         dr.line((x, y - 6, x + interior, y - 6), fill=(255, 255, 255, 60), width=2)
         for linea in lineas_car:
             dr.text((x, y + 2), linea, font=f_car, fill=(255, 255, 255))
-            y += 46 if horizontal else 54
+            y += paso_linea
+    if extra:  # texto adicional libre (ej. "Acepta permuta · Financiación")
+        y += 14
+        dr.line((x, y - 8, x + interior, y - 8), fill=(255, 255, 255, 60), width=2)
+        for linea in extra:
+            dr.text((x, y + 2), linea, font=f_extra, fill=(255, 214, 102))
+            y += paso_linea
     return img
-
-
-def poner_capas_fijas(video, ficha_png, pie_png, hasta, salida):
-    """Ficha visible todo el video (aparece con un fundido) y logo al pie hasta el cierre."""
-    entradas, filtros, cadena, n = ["-i", video], [], "[0:v]", 1
-    if ficha_png:
-        entradas += ["-loop", "1", "-i", ficha_png]
-        filtros.append(f"[{n}:v]format=rgba,fade=in:st=0.15:d=0.5:alpha=1[fi]")
-        filtros.append(f"{cadena}[fi]overlay=0:0:shortest=1[c{n}]")
-        cadena, n = f"[c{n}]", n + 1
-    if pie_png:
-        entradas += ["-loop", "1", "-i", pie_png]
-        filtros.append(f"[{n}:v]format=rgba[pi]")
-        filtros.append(f"{cadena}[pi]overlay=0:0:shortest=1:enable='lt(t,{hasta:.3f})'[c{n}]")
-        cadena, n = f"[c{n}]", n + 1
-    filtros.append(f"{cadena}format=yuv420p[v]")
-    run(["ffmpeg", "-y", "-v", "error", *entradas, "-filter_complex", ";".join(filtros),
-         "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-         "-pix_fmt", "yuv420p", "-movflags", "+faststart", salida])
 
 
 def guardar_capa(img, ruta):
@@ -384,16 +447,6 @@ def placa_pie_logo(logo):
     dr.rounded_rectangle((x0, y0, x0 + cw, y0 + ch), radius=26, fill=(255, 255, 255, 245))
     img.alpha_composite(lg, (x0 + pad_x, y0 + pad_y))
     return img
-
-
-def poner_pie_logo(video, png, hasta, salida):
-    """Superpone el logo fijo desde el inicio hasta el comienzo del cierre."""
-    run(["ffmpeg", "-y", "-v", "error", "-i", video, "-loop", "1", "-i", png,
-         "-filter_complex",
-         f"[1:v]format=rgba[l];[0:v][l]overlay=0:0:shortest=1:enable='lt(t,{hasta:.3f})',"
-         "format=yuv420p[v]",
-         "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-         "-pix_fmt", "yuv420p", "-movflags", "+faststart", salida])
 
 
 def datos_por_toma(d):
