@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block titulo %}Nuevo video{% endblock %}
 {% block contenido %}
-<h1>Nuevo video de propiedad</h1>
+<h1>{{ 'Nuevo flyer de propiedad' if modo == 'flyer' else 'Nuevo video de propiedad' }}</h1>
 <nav class="modos">
   <a href="{{ url_for('nuevo') }}" class="{{ 'activo' if modo == 'fotos' }}"><strong>Desde fotos</strong><span>Subís fotos y se arma un recorrido con movimiento</span></a>
   <a href="{{ url_for('nuevo', modo='videos') }}" class="{{ 'activo' if modo == 'videos' }}"><strong>Desde videos</strong><span>Subís lo que filmaste con el celular y se edita solo</span></a>
+  <a href="{{ url_for('nuevo', modo='flyer') }}" class="{{ 'activo' if modo == 'flyer' }}"><strong>Flyer</strong><span>Imagen 1080 × 1300 con foto, precio y características</span></a>
 </nav>
 <form method="post" enctype="multipart/form-data" id="form-nuevo">
   <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -30,15 +31,16 @@
   </section>
   {% else %}
   <section class="tarjeta">
-    <h2><span class="paso">1</span> Fotos</h2>
-    <p class="nota">Subí entre 4 y 15 fotos. {% if ia %}Si dejás activada la IA, ella elige la portada y el orden. Si no, arrastralas para ordenar el recorrido: la primera es la portada.{% else %}Arrastralas para ordenar el recorrido: la primera es la portada.{% endif %} Podés escribir un texto corto para cada una (ej. "Cocina integrada").</p>
+    <h2><span class="paso">1</span> {{ 'Foto principal' if modo == 'flyer' else 'Fotos' }}</h2>
+    {% if modo == 'flyer' %}<p class="nota">Subí una o varias fotos: <strong>la primera es la que va en el flyer</strong>. Las demás quedan guardadas por si querés cambiarla después.</p>{% endif %}
+    <p class="nota" {{ 'hidden' if modo == 'flyer' }}>Subí entre 4 y 15 fotos. {% if ia %}Si dejás activada la IA, ella elige la portada y el orden. Si no, arrastralas para ordenar el recorrido: la primera es la portada.{% else %}Arrastralas para ordenar el recorrido: la primera es la portada.{% endif %} Podés escribir un texto corto para cada una (ej. "Cocina integrada").</p>
     <label class="zona" id="zona">
       <input type="file" id="fotos" name="fotos" accept="image/jpeg,image/png,image/webp" multiple>
       <strong>Tocá o arrastrá las fotos acá</strong>
       <span>JPG, PNG o WEBP</span>
     </label>
     <ol class="fotos" id="lista"></ol>
-    {% if ia %}
+    {% if ia and modo != 'flyer' %}
     <label class="check ia"><input type="checkbox" name="ia" id="ia" checked>
       <span><strong>Que la IA ordene las fotos</strong>
       Detecta cada ambiente, descarta las repetidas o malas y arma el recorrido. Los textos en pantalla son solo los que escribas vos.</span></label>
@@ -49,7 +51,8 @@
   {% set d = marca %}
   {% include "_campos.html" %}
 
-  <button class="btn grande" id="enviar">Crear video</button>
+  <button class="btn grande" id="enviar">{{ 'Crear flyer' if modo == 'flyer' else 'Crear video' }}</button>
 </form>
 <script src="{{ url_for('static', filename='clips.js' if modo == 'videos' else 'nuevo.js') }}"></script>
+{% if modo == 'flyer' %}<style>#lista input, #lista .borrar-texto { display: none; }</style>{% endif %}
 {% endblock %}

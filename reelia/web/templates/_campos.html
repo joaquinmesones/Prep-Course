@@ -17,11 +17,12 @@
     <h3 class="sub-seccion">Texto adicional en la ficha <small>(opcional)</small></h3>
     <div class="campos">
       <label>Precio anterior <small class="nota">(se muestra tachado)</small><input name="precio_anterior" inputmode="numeric" placeholder="Ej: 80000" value="{{ d.precio_anterior if d.precio_anterior is not none else '' }}"></label>
-      <label>Etiqueta destacada<input name="texto_destacado" maxlength="28" placeholder="Ej: ¡Rebajado!, Oportunidad" value="{{ d.texto_destacado or '' }}"></label>
+      <label>{{ 'Cinta destacada sobre la foto' if modo == 'flyer' else 'Etiqueta destacada' }}<input name="texto_destacado" maxlength="28" placeholder="Ej: ¡Rebajado!, Oportunidad" value="{{ d.texto_destacado or '' }}"></label>
+      {% if modo == 'flyer' %}<label>Sello de la esquina<input name="sello" maxlength="24" placeholder="Ej: Apto crédito, Nuevo" value="{{ d.sello or '' }}"></label>{% endif %}
       <label class="doble">Texto adicional<input name="texto_extra" maxlength="140" placeholder="Ej: Acepta permuta · Financiación en cuotas" value="{{ d.texto_extra or '' }}"></label>
     </div>
     <p class="nota">Con precio anterior, la ficha muestra “Antes <s>USD 80.000</s>” y el descuento (ej. −12%) si no ponés una etiqueta. El texto adicional aparece abajo de las características.</p>
-    <label class="check ia"><input type="checkbox" name="ficha" {{ 'checked' if d.get('ficha', True) }}>
+    <label class="check ia" {{ 'hidden' if modo == 'flyer' }}><input type="checkbox" name="ficha" {{ 'checked' if d.get('ficha', True) }}>
       <span><strong>Mostrar esta ficha durante todo el video</strong>
       Operación, precio, tipo, ubicación y características quedan fijos arriba de principio a fin.</span></label>
   </section>
@@ -39,6 +40,7 @@
     </div>
   </section>
 
+  {% if modo != 'flyer' %}
   <section class="tarjeta">
     <h2><span class="paso">4</span> Formato y transiciones</h2>
     <div class="opciones formatos">
@@ -82,7 +84,8 @@
     </div>
     {% if usuario.admin %}<p class="nota">Podés sumar temas reales en <a href="{{ url_for('musica') }}">Música</a>.</p>{% endif %}
   </section>
-  {% if voz_disponible and modo != 'videos' %}
+  {% endif %}
+  {% if voz_disponible and modo not in ('videos', 'flyer') %}
   {% set voz = d.voz or {} %}
   {% set voces, voces_error = voces_cuenta() %}
   <section class="tarjeta" id="seccion-voz">

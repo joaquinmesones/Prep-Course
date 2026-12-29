@@ -2,7 +2,7 @@
 {% block titulo %}Editar video{% endblock %}
 {% block contenido %}
 <a class="volver" href="{{ url_for('ver_video', vid=v.id) }}">← Volver al video</a>
-<h1>Editar video</h1>
+<h1>{{ 'Editar flyer' if modo == 'flyer' else 'Editar video' }}</h1>
 <p class="nota">Cambiá lo que quieras y tocá <strong>Guardar y volver a armar</strong>. El video actual se reemplaza cuando el nuevo esté listo.</p>
 <form method="post" enctype="multipart/form-data" id="form-editar">
   <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -27,7 +27,7 @@
   </section>
   {% else %}
   <section class="tarjeta">
-    <h2><span class="paso">1</span> Fotos y textos</h2>
+    <h2><span class="paso">1</span> {{ 'Fotos (la primera va en el flyer)' if modo == 'flyer' else 'Fotos y textos' }}</h2>
     <p class="nota">Arrastrá para cambiar el orden (la primera es la portada), editá o borrá los textos, quitá fotos o agregá nuevas.</p>
     <ol class="fotos" id="lista">
       {% for t in d.tomas %}
@@ -45,7 +45,7 @@
       <strong>+ Agregar fotos nuevas</strong>
       <span>JPG, PNG o WEBP</span>
     </label>
-    {% if ia %}
+    {% if ia and modo != 'flyer' %}
     <label class="check ia"><input type="checkbox" name="ia">
       <span><strong>Volver a ordenar con IA</strong>
       Si lo marcás, la IA decide de nuevo el orden y puede descartar fotos. Tus textos se mantienen.</span></label>
@@ -55,7 +55,8 @@
 
   {% include "_campos.html" %}
 
-  <button class="btn grande" id="enviar">Guardar y volver a armar</button>
+  <button class="btn grande" id="enviar">{{ 'Guardar y volver a dibujar' if modo == 'flyer' else 'Guardar y volver a armar' }}</button>
 </form>
 <script src="{{ url_for('static', filename='editar.js') }}"></script>
+{% if modo == 'flyer' %}<style>#lista input, #lista .borrar-texto { display: none; }</style>{% endif %}
 {% endblock %}

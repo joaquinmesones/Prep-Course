@@ -37,8 +37,12 @@
   <div class="grilla">
     {% for v in videos %}
     <a class="tarjeta video" href="{{ url_for('ver_video', vid=v.id) }}">
-      <div class="miniatura {{ 'horizontal' if v.datos and '"formato": "horizontal"' in v.datos }}">
-        {% if v.estado == 'listo' %}
+      {% set es_flyer = v.datos and '"modo": "flyer"' in v.datos %}
+      <div class="miniatura {{ 'horizontal' if v.datos and '"formato": "horizontal"' in v.datos }} {{ 'flyer' if es_flyer }}">
+        {% if es_flyer and v.estado == 'listo' %}
+          <img src="{{ url_for('archivo_flyer', vid=v.id) }}?v={{ v.terminado|int }}" alt="" loading="lazy"><span class="tipo-chip">Flyer</span>
+        {% elif es_flyer %}<div class="ph"></div>
+        {% elif v.estado == 'listo' %}
           <video src="{{ url_for('archivo_video', vid=v.id) }}#t=1.5" muted preload="metadata"></video>
         {% else %}<div class="ph"></div>{% endif %}
       </div>

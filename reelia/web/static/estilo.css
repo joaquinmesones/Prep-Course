@@ -256,3 +256,14 @@ details.ayuda summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .aviso-huella { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-color: var(--marca); }
 .aviso-huella .btn { margin: 0; }
 .llaves { margin: 12px 0 20px; }
+
+/* flyers */
+.flyer-img { width: 100%; height: auto; display: block; border-radius: var(--radio); box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+.detalle.flyer { grid-template-columns: minmax(0, 460px) 1fr; }
+@media (max-width: 760px) { .detalle.flyer { grid-template-columns: 1fr; } }
+.miniatura { position: relative; }
+.miniatura.flyer { background: #fff; aspect-ratio: 9/16; display: flex; align-items: center; }
+.miniatura.flyer img { width: 100%; height: auto; display: block; }
+.tipo-chip { position: absolute; top: 10px; left: 10px; background: var(--marca); color: #fff; font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.modos { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .modos { grid-template-columns: 1fr; } }

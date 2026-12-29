@@ -582,7 +582,7 @@ def nuevo():
             marca = {k: d.get(k) for k in ("inmobiliaria", "asesor", "whatsapp", "color_marca")}
             if (marca.get("color_marca") or "").upper() == "#C8742B":  # color viejo por defecto
                 marca["color_marca"] = None
-        modo = "videos" if request.args.get("modo") == "videos" else "fotos"
+        modo = request.args.get("modo") if request.args.get("modo") in ("videos", "flyer") else "fotos"
         return render_template("nuevo.html", marca=marca, ia=ia_disponible(), modo=modo,
                                logo_defecto=os.path.exists(LOGO_DEFECTO))
 
@@ -615,8 +615,90 @@ def nuevo():
 
     datos = datos_del_formulario(f, carpeta)
     datos["tomas"] = tomas
+    if f.get("modo") == "flyer":
+        datos["modo"] = "flyer"
+        return registrar_flyer(vid, carpeta, datos)
     datos["ia"] = bool(f.get("ia")) and ia_disponible()
     return encolar(vid, carpeta, datos, f)
+
+
+# ------------------------------------------------------------------- flyers
+def generar_flyer(carpeta, datos):
+    """Dibuja el flyer 1080x1300 con la primera foto. Es rápido (un segundo), así que se
+    hace en el momento, sin pasar por la cola de videos."""
+    sys.path.insert(0, os.path.dirname(MOTOR))
+    import reelia_flyer
+    foto = os.path.join(carpeta, "fotos", datos["tomas"][0]["foto"])
+    reelia_flyer.flyer(datos, foto, os.path.join(carpeta, "flyer.png"))
+
+
+def registrar_flyer(vid, carpeta, datos, nuevo=True):
+    titulo = " · ".join(x for x in (datos["tipo"].capitalize(), datos["ubicacion"]) if x)
+    with open(os.path.join(carpeta, "propiedad.json"), "w", encoding="utf-8") as fh:
+        json.dump(datos, fh, ensure_ascii=False, indent=2)
+    estado, error = "listo", None
+    try:
+        generar_flyer(carpeta, datos)
+    except Exception as e:  # noqa: BLE001
+        app.logger.error("Flyer %s falló: %s", vid, e)
+        estado, error = "error", str(e) or repr(e)
+    if nuevo:
+        db().execute("INSERT INTO videos VALUES (?,?,?,?,?,?,?,?)",
+                     (vid, usuario_actual()["id"], titulo or "Propiedad", estado, error,
+                      json.dumps(datos, ensure_ascii=False), time.time(), time.time()))
+    else:
+        db().execute("UPDATE videos SET titulo=?, estado=?, error=?, datos=?, terminado=? "
+                     "WHERE id=?", (titulo or "Propiedad", estado, error,
+                                    json.dumps(datos, ensure_ascii=False), time.time(), vid))
+    db().commit()
+    if estado == "listo":
+        flash("¡Flyer listo!", "ok")
+    return redirect(url_for("ver_video", vid=vid))
+
+
+@app.route("/video/<vid>/flyer.png")
+@login_requerido
+def archivo_flyer(vid):
+    v = video_del_usuario(vid)
+    ruta = os.path.join(carpeta_video(v["id"]), "flyer.png")
+    if not os.path.exists(ruta):
+        abort(404)
+    return send_file(ruta, mimetype="image/png", as_attachment=request.args.get("descargar") == "1",
+                     download_name=f"flyer-{v['id']}.png", max_age=0)
+
+
+@app.route("/video/<vid>/crear-flyer", methods=["POST"])
+@login_requerido
+def crear_flyer_desde_video(vid):
+    """Arma un flyer con los datos y la primera foto (o un cuadro del primer clip) de un video."""
+    v = video_del_usuario(vid)
+    origen = carpeta_video(v["id"])
+    with open(os.path.join(origen, "propiedad.json"), encoding="utf-8") as fh:
+        datos = json.load(fh)
+    nuevo_id = uuid.uuid4().hex[:12]
+    carpeta = carpeta_video(nuevo_id)
+    os.makedirs(os.path.join(carpeta, "fotos"))
+    if datos.get("modo") == "videos":
+        destino = os.path.join(carpeta, "fotos", "00.jpg")
+        clip = os.path.join(origen, "clips", datos["clips"][0])
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1", "-i", clip, "-frames:v", "1",
+                        "-q:v", "2", destino], capture_output=True)
+        if not os.path.exists(destino):
+            shutil.rmtree(carpeta, ignore_errors=True)
+            flash("No se pudo sacar una imagen del video.", "error")
+            return redirect(url_for("ver_video", vid=vid))
+        tomas = [{"foto": "00.jpg", "etiqueta": None}]
+    else:
+        tomas = []
+        for t in datos.get("tomas", []):
+            ruta = os.path.join(origen, "fotos", t["foto"])
+            if os.path.exists(ruta):
+                shutil.copy(ruta, os.path.join(carpeta, "fotos", t["foto"]))
+                tomas.append({"foto": t["foto"], "etiqueta": None})
+    for k in ("clips", "objetivo", "subtitulos", "ambiente", "voz", "ia", "musica"):
+        datos.pop(k, None)
+    datos.update({"modo": "flyer", "tomas": tomas})
+    return registrar_flyer(nuevo_id, carpeta, datos)
 
 
 def datos_del_formulario(f, carpeta, logo_actual=None):
@@ -635,6 +717,7 @@ def datos_del_formulario(f, carpeta, logo_actual=None):
         "precio_anterior": numero(f.get("precio_anterior")),
         "texto_destacado": f.get("texto_destacado", "").strip()[:28],
         "texto_extra": " ".join(f.get("texto_extra", "").split())[:140],
+        "sello": f.get("sello", "").strip()[:24],
         "inmobiliaria": f.get("inmobiliaria", "").strip(),
         "asesor": f.get("asesor", "").strip(),
         "whatsapp": f.get("whatsapp", "").strip(),
@@ -1155,6 +1238,10 @@ def editar_video(vid):
             return redirect(url_for("editar_video", vid=vid))
         datos["tomas"] = tomas
         datos["ia"] = bool(f.get("ia")) and ia_disponible()
+    if modo == "flyer":
+        datos["modo"] = "flyer"
+        datos.pop("ia", None)
+        return registrar_flyer(v["id"], carpeta, datos, nuevo=False)
     estilo = estilo_musica(f)
     datos["musica"] = estilo
     # lo que mostraba la IA o el informe anterior ya no corresponde
@@ -1180,6 +1267,10 @@ def reintentar_video(vid):
     v = video_del_usuario(vid)
     if v["estado"] != "error":
         return redirect(url_for("ver_video", vid=vid))
+    if json.loads(v["datos"] or "{}").get("modo") == "flyer":
+        carpeta = carpeta_video(v["id"])
+        with open(os.path.join(carpeta, "propiedad.json"), encoding="utf-8") as fh:
+            return registrar_flyer(v["id"], carpeta, json.load(fh), nuevo=False)
     estilo = json.loads(v["datos"] or "{}").get("musica") or "calido"
     db().execute("UPDATE videos SET estado='en_cola', error=NULL WHERE id=?", (v["id"],))
     db().commit()
