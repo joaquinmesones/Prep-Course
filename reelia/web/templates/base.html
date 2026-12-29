@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}VideoLabs{% endblock %} · VideoLabs</title>
+  <title>{% block titulo %}Video/FlyersLabs{% endblock %} · Video/FlyersLabs</title>
   <link rel="icon" href="{{ url_for('static', filename='marca/favicon.svg') }}" type="image/svg+xml">
   <link rel="icon" href="{{ url_for('static', filename='marca/favicon-32.png') }}" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='marca/favicon-180.png') }}">
@@ -11,17 +11,18 @@
   <meta name="theme-color" content="#F40009">
   <meta name="csrf" content="{{ csrf }}">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="VideoLabs">
+  <meta name="apple-mobile-web-app-title" content="Video/FlyersLabs">
   <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
 </head>
 <body>
   {% if usuario %}
   <header class="barra">
-    <a class="logo" href="{{ url_for('panel') }}"><span class="punto"></span>VideoLabs<small class="lema"><span>Soluciones inmobiliarias</span><span class="autor">Desarrollado por Joaquín Mesones</span></small></a>
+    <a class="logo" href="{{ url_for('panel') }}"><span class="punto"></span>Video/FlyersLabs<small class="lema"><span>Soluciones inmobiliarias</span><span class="autor">Desarrollado por Joaquín Mesones</span></small></a>
     <img class="logo-barra" src="{{ url_for('static', filename='marca/logo_defecto.png') }}" alt="Lucio López Fleming · Buenos Negocios">
     <nav>
       <a href="{{ url_for('panel') }}">{{ 'Videos' if usuario.admin else 'Mis videos' }}</a>
       <a class="btn chico" href="{{ url_for('nuevo') }}">+ Nuevo video</a>
+      <a class="btn chico btn-flyer" href="{{ url_for('nuevo', modo='flyer') }}">+ Flyer / placa</a>
       {% if usuario.admin %}<a href="{{ url_for('musica') }}">Música</a>{% if voz_disponible %}<a href="{{ url_for('voces') }}">Voces</a>{% endif %}<a href="{{ url_for('usuarios') }}">Usuarios</a>{% endif %}
       <a href="{{ url_for('cuenta') }}">Mi cuenta</a>
       <form method="post" action="{{ url_for('salir') }}" class="enlinea">
@@ -37,7 +38,7 @@
     {% endwith %}
     {% block contenido %}{% endblock %}
   </main>
-  <footer class="pie">VideoLabs · Soluciones inmobiliarias · Desarrollado por Joaquín Mesones</footer>
+  <footer class="pie">Video/FlyersLabs · Soluciones inmobiliarias · Desarrollado por Joaquín Mesones</footer>
   <script src="{{ url_for('static', filename='huella.js') }}"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
 </body>

@@ -141,7 +141,7 @@ td { padding: 10px 6px; border-bottom: 1px solid var(--borde); vertical-align: m
 .chip { display: inline-block; font-size: .75rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--marca) 15%, transparent); color: var(--marca-osc); margin-right: 4px; }
 .chip.gris { background: var(--borde); color: var(--suave); }
 
-/* marca VideoLabs */
+/* marca Video/FlyersLabs */
 .logo .lema { display: flex; flex-direction: column; line-height: 1.25; font-size: .72rem; font-weight: 500; color: var(--suave); letter-spacing: 0; margin-left: 4px; padding-left: 10px; border-left: 1px solid var(--borde); }
 .logo .lema .autor { font-size: .66rem; font-weight: 400; opacity: .85; }
 @media (max-width: 560px) { .logo .lema { display: none; } }
@@ -267,3 +267,13 @@ details.ayuda summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .tipo-chip { position: absolute; top: 10px; left: 10px; background: var(--marca); color: #fff; font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
 .modos { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 760px) { .modos { grid-template-columns: 1fr; } }
+
+/* botón de flyers y pestañas del panel */
+.btn-flyer { background: var(--tarjeta); color: var(--marca); border: 2px solid var(--marca); }
+.btn-flyer:hover { background: var(--marca); color: #fff; }
+.botones-crear { display: flex; gap: 10px; flex-wrap: wrap; }
+.pestanas { display: flex; gap: 6px; margin: 4px 0 18px; border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
+.pestanas a { padding: 10px 16px; color: var(--suave); font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.pestanas a span { font-size: .78rem; font-weight: 500; background: var(--borde); color: var(--suave); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+.pestanas a.activa { color: var(--marca); border-bottom-color: var(--marca); }
+.pestanas a.activa span { background: var(--marca); color: #fff; }

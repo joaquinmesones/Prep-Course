@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-VideoLabs — Modo 1: Video a video.
+Video/FlyersLabs — Modo 1: Video a video.
 
 Toma uno o varios clips filmados con el celular y arma un video vertical 1080x1920
 (Reels/Historias) u horizontal 1920x1080 (YouTube, Facebook, portales) con --formato:
@@ -443,7 +443,7 @@ def armar(clips, d, salida, objetivo=30.0, subtitulos=True, estilo_musica="calid
 
 
 def main():
-    ap = argparse.ArgumentParser(description="VideoLabs — video a video")
+    ap = argparse.ArgumentParser(description="Video/FlyersLabs — video a video")
     ap.add_argument("--clips", nargs="+", required=True)
     ap.add_argument("--datos", required=True)
     ap.add_argument("--salida", default="videolabs.mp4")

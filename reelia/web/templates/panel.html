@@ -3,8 +3,16 @@
 {% block contenido %}
 <div class="encabezado">
   <h1>{{ 'Mis videos' if vista == 'mios' or not usuario.admin else 'Videos' }}</h1>
-  <a class="btn" href="{{ url_for('nuevo') }}">+ Nuevo video</a>
+  <div class="botones-crear">
+    <a class="btn" href="{{ url_for('nuevo') }}">+ Nuevo video</a>
+    <a class="btn btn-flyer" href="{{ url_for('nuevo', modo='flyer') }}">+ Flyer / placa</a>
+  </div>
 </div>
+<nav class="pestanas">
+  {% for valor, nombre in [('todo', 'Todo'), ('videos', 'Videos'), ('flyers', 'Flyers y placas')] %}
+  <a href="{{ url_for('panel', tipo=valor, ver=request.args.get('ver')) }}" class="{{ 'activa' if tipo == valor }}">{{ nombre }} <span>{{ cuentas[valor] }}</span></a>
+  {% endfor %}
+</nav>
 {% if not tiene_huella %}
 <div class="aviso-huella tarjeta" data-huella="panel" hidden>
   <span>👆 <strong>Entrá más rápido:</strong> activá el ingreso con huella o Face ID en este dispositivo.</span>
@@ -13,6 +21,7 @@
 {% endif %}
 {% if usuario.admin %}
 <form class="filtro" method="get">
+  <input type="hidden" name="tipo" value="{{ tipo }}">
   <label>Ver
     <select name="ver" onchange="this.form.submit()">
       <option value="todos" {{ 'selected' if vista == 'todos' }}>Todos los usuarios</option>
@@ -22,7 +31,8 @@
       {% endfor %}
     </select></label>
   <noscript><button class="btn chico">Filtrar</button></noscript>
-  <span class="nota">{{ videos|length }} video{{ 's' if videos|length != 1 }}</span>
+  {% set palabra = {'flyers': ('flyer', 'flyers'), 'videos': ('video', 'videos')}.get(tipo, ('elemento', 'elementos')) %}
+  <span class="nota">{{ videos|length }} {{ palabra[0] if videos|length == 1 else palabra[1] }}</span>
 </form>
 {% endif %}
 {% if not videos and usuario.admin and vista != 'mios' %}
@@ -30,7 +40,7 @@
 {% elif not videos %}
   <div class="vacio tarjeta">
     <h2>Todavía no hiciste ningún video</h2>
-    <p>Subí las fotos de una propiedad, completá los datos y VideoLabs arma el reel por vos.</p>
+    <p>Subí las fotos de una propiedad, completá los datos y Video/FlyersLabs arma el reel por vos.</p>
     <a class="btn" href="{{ url_for('nuevo') }}">Crear mi primer video</a>
   </div>
 {% else %}

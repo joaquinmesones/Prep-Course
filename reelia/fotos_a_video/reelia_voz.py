@@ -1,5 +1,5 @@
 """
-VideoLabs — Voz en off con ElevenLabs.
+Video/FlyersLabs — Voz en off con ElevenLabs.
 
 Variables de entorno:
   ELEVENLABS_API_KEY     clave de la cuenta (obligatoria)

@@ -7,7 +7,7 @@
   {% if voz_disponible %}<p><a class="btn secundario-neutro" href="{{ url_for('mi_voz') }}">🎙 Mi voz (clonar mi voz para los videos)</a></p>{% endif %}
   <h2>Ingreso con huella</h2>
   {% if request.args.get('huella') %}<div class="aviso ok">¡Listo! La próxima vez tocá “Ingresar con huella” en la pantalla de ingreso.</div>{% endif %}
-  <p class="nota">Entrá a VideoLabs con tu huella o Face ID, sin escribir email ni contraseña. Activalo en cada celular o compu que uses.</p>
+  <p class="nota">Entrá a Video/FlyersLabs con tu huella o Face ID, sin escribir email ni contraseña. Activalo en cada celular o compu que uses.</p>
   <div data-huella="cuenta" hidden><button type="button" class="btn activar-huella">👆 Activar en este dispositivo</button></div>
   {% if llaves %}
   <table class="llaves">

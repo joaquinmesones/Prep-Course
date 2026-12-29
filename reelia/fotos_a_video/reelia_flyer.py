@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-VideoLabs — Flyers de propiedades (imagen fija 1080 x 1300 px, PNG).
+Video/FlyersLabs — Flyers de propiedades (imagen fija 1080 x 1300 px, PNG).
 
 Diseño: logo de la inmobiliaria arriba, sello en la esquina (ej. "APTO CRÉDITO"),
 foto principal con cinta destacada opcional (ej. "OPORTUNIDAD"), franja con
@@ -298,7 +298,7 @@ def flyer(d, foto, salida):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="VideoLabs — flyer de propiedad 1080x1300")
+    ap = argparse.ArgumentParser(description="Video/FlyersLabs — flyer de propiedad 1080x1300")
     ap.add_argument("--datos", required=True)
     ap.add_argument("--foto", required=True)
     ap.add_argument("--salida", default="flyer.png")

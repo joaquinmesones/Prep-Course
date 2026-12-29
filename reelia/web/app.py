@@ -38,7 +38,7 @@ MOTOR = os.environ.get("REELIA_MOTOR",
 EXT_FOTOS = {".jpg", ".jpeg", ".png", ".webp"}
 EXT_CLIPS = {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv", ".3gp"}
 MAX_CLIPS = 10
-ESTILOS_MUSICA = {  # música compuesta por VideoLabs (libre de derechos)
+ESTILOS_MUSICA = {  # música compuesta por Video/FlyersLabs (libre de derechos)
     "calido": ("Cálida", "Piano eléctrico y ritmo suave"),
     "elegante": ("Elegante", "Piano acústico, para propiedades de categoría"),
     "sereno": ("Serena", "Lenta y ambiental, premium"),
@@ -66,7 +66,7 @@ _voces_cache = {"t": 0, "voces": [], "error": None}
 
 
 def voces_cuenta():
-    """Voces para elegir: las de VideoLabs (compartidas) + la voz clonada del usuario.
+    """Voces para elegir: las de Video/FlyersLabs (compartidas) + la voz clonada del usuario.
     Si todavía no hay ninguna compartida, intenta traer voces argentinas automáticamente."""
     if not voz_disponible():
         return [], None
@@ -97,7 +97,7 @@ def voces_cuenta():
 
 
 def semillar_voces(cantidad=4):
-    """Agrega a VideoLabs voces argentinas de la Voice Library (mitad hombre, mitad mujer)."""
+    """Agrega a Video/FlyersLabs voces argentinas de la Voice Library (mitad hombre, mitad mujer)."""
     sys.path.insert(0, os.path.dirname(MOTOR))
     import reelia_voz
     candidatas = reelia_voz.buscar_voces_argentinas(20)
@@ -357,7 +357,7 @@ def huella_registro_opciones():
     rp_id, _ = _rp()
     existentes = db().execute("SELECT credencial FROM llaves WHERE usuario_id=?", (u["id"],))
     opciones = generate_registration_options(
-        rp_id=rp_id, rp_name="VideoLabs", user_id=f"usuario-{u['id']}".encode(),
+        rp_id=rp_id, rp_name="Video/FlyersLabs", user_id=f"usuario-{u['id']}".encode(),
         user_name=u["email"], user_display_name=u["nombre"] or u["email"],
         authenticator_selection=AuthenticatorSelectionCriteria(
             authenticator_attachment=AuthenticatorAttachment.PLATFORM,  # huella / Face ID del equipo
@@ -418,7 +418,7 @@ def huella_ingreso_verificar():
     if not desafio or not llave or not llave["activo"]:
         db().execute("INSERT INTO intentos_login VALUES (?,?)", (ip, time.time()))
         db().commit()
-        return {"ok": False, "error": "Esta huella no está registrada en VideoLabs. Ingresá con tu "
+        return {"ok": False, "error": "Esta huella no está registrada en Video/FlyersLabs. Ingresá con tu "
                                       "contraseña y activala en Mi cuenta."}, 400
     rp_id, origen = _rp()
     try:
@@ -453,7 +453,7 @@ def huella_borrar(lid):
 
 @app.route("/sw.js")
 def service_worker():
-    """Service worker mínimo para que VideoLabs se pueda instalar como app (PWA)."""
+    """Service worker mínimo para que Video/FlyersLabs se pueda instalar como app (PWA)."""
     r = send_file(os.path.join(BASE, "static", "sw.js"), mimetype="application/javascript",
                   max_age=0)
     r.headers["Service-Worker-Allowed"] = "/"
@@ -545,7 +545,8 @@ def panel():
     if not u["admin"]:
         vids = db().execute(consulta + "WHERE v.usuario_id=? ORDER BY v.creado DESC",
                             (u["id"],)).fetchall()
-        return render_template("panel.html", videos=vids, vista="mios", tiene_huella=tiene_huella)
+        return render_template("panel.html", vista="mios", tiene_huella=tiene_huella,
+                               **por_tipo(vids))
     # el administrador ve los videos de todos (o filtra por usuario)
     vista = request.args.get("ver", "todos")
     autores = db().execute("SELECT u.id, u.nombre, u.email, COUNT(v.id) AS cantidad "
@@ -560,8 +561,22 @@ def panel():
     else:
         vista = "todos"
         vids = db().execute(consulta + "ORDER BY v.creado DESC").fetchall()
-    return render_template("panel.html", videos=vids, vista=vista, autores=autores,
-                           tiene_huella=tiene_huella)
+    return render_template("panel.html", vista=vista, autores=autores,
+                           tiene_huella=tiene_huella, **por_tipo(vids))
+
+
+def por_tipo(vids):
+    """Separa la lista en videos y flyers según la pestaña elegida (?tipo=videos|flyers)."""
+    tipo = request.args.get("tipo", "todo")
+    es_flyer = [bool(v["datos"]) and '"modo": "flyer"' in v["datos"] for v in vids]
+    cuentas = {"todo": len(vids), "flyers": sum(es_flyer), "videos": len(vids) - sum(es_flyer)}
+    if tipo == "flyers":
+        vids = [v for v, f in zip(vids, es_flyer) if f]
+    elif tipo == "videos":
+        vids = [v for v, f in zip(vids, es_flyer) if not f]
+    else:
+        tipo = "todo"
+    return {"videos": vids, "tipo": tipo, "cuentas": cuentas}
 
 
 def numero(valor):
@@ -886,7 +901,7 @@ def preparar_voz(carpeta, datos):
     import reelia_voz
     texto = voz.get("guion") or reelia_fotos.generar_guion(datos)
     voice_id = voz.get("id")
-    if not voice_id:  # sin voz elegida: la primera cargada en VideoLabs, o la primera de la cuenta
+    if not voice_id:  # sin voz elegida: la primera cargada en Video/FlyersLabs, o la primera de la cuenta
         c = db_suelta()
         fila = c.execute("SELECT voice_id FROM voces ORDER BY nombre LIMIT 1").fetchone()
         c.close()
@@ -940,7 +955,7 @@ def voces():
         elif accion == "borrar":
             db().execute("DELETE FROM voces WHERE id=?", (request.form.get("id", "0"),))
             db().commit()
-            flash("Voz quitada de VideoLabs.", "ok")
+            flash("Voz quitada de Video/FlyersLabs.", "ok")
         elif accion == "semillar":
             try:
                 n = semillar_voces()
@@ -1025,8 +1040,8 @@ def mi_voz():
                 flash(f"El audio dura {int(total)} segundos: grabá al menos 30 segundos "
                       "(lo ideal es 1 minuto o más).", "error")
                 return redirect(url_for("mi_voz"))
-            nombre = f"VideoLabs – {u['nombre'] or u['email']}"
-            voice_id = reelia_voz.clonar_voz(nombre, listos, "Voz clonada desde VideoLabs")
+            nombre = f"Video/FlyersLabs – {u['nombre'] or u['email']}"
+            voice_id = reelia_voz.clonar_voz(nombre, listos, "Voz clonada desde Video/FlyersLabs")
             if propia:  # reemplaza la anterior
                 reelia_voz.borrar_voz(propia["voice_id"])
                 db().execute("DELETE FROM voces WHERE id=?", (propia["id"],))

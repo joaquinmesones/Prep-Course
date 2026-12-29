@@ -5,7 +5,7 @@
 <div class="dos-col">
   <div class="tarjeta">
     <h2>Voces argentinas</h2>
-    <p class="nota">VideoLabs busca en la biblioteca de ElevenLabs voces con acento argentino y las agrega a tu cuenta.</p>
+    <p class="nota">Video/FlyersLabs busca en la biblioteca de ElevenLabs voces con acento argentino y las agrega a tu cuenta.</p>
     <form method="post">
       <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="accion" value="semillar">
       <button class="btn ancho">Agregar voces argentinas automáticamente</button>
@@ -52,7 +52,7 @@
         <td><strong>{{ v.nombre }}</strong><br><span class="nota">
           {% if v.usuario_id %}Voz clonada de {{ v.duenio or v.duenio_email }} (solo la usa esa persona){% else %}{{ v.descripcion or ('Biblioteca de ElevenLabs' if v.tipo == 'biblioteca' else '') }}{% endif %}</span></td>
         <td><button type="button" class="escuchar btn chico" data-src="{{ v.muestra_url or url_for('voz_muestra', vid=v.id) }}">▶ Escuchar</button></td>
-        <td>{% if not v.usuario_id %}<form method="post" class="enlinea" onsubmit="return confirm('¿Quitar esta voz de VideoLabs?')">
+        <td>{% if not v.usuario_id %}<form method="post" class="enlinea" onsubmit="return confirm('¿Quitar esta voz de Video/FlyersLabs?')">
           <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="accion" value="borrar"><input type="hidden" name="id" value="{{ v.id }}">
           <button class="link">Quitar</button></form>{% endif %}</td>
       </tr>

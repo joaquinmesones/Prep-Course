@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-VideoLabs — Curador de fotos con IA (Claude).
+Video/FlyersLabs — Curador de fotos con IA (Claude).
 
 Mira las fotos de una propiedad y decide:
   - qué ambiente muestra cada una (living, cocina, dormitorio, baño...),
@@ -85,7 +85,7 @@ def foto_a_base64(ruta):
 
 def curar(rutas, tipo=None, cliente=None):
     """Devuelve {"fotos": [...], "orden": [...]} con números de foto empezando en 1."""
-    import anthropic  # import diferido: el resto de VideoLabs funciona sin la librería
+    import anthropic  # import diferido: el resto de Video/FlyersLabs funciona sin la librería
 
     cliente = cliente or anthropic.Anthropic()
     contenido = []
@@ -150,7 +150,7 @@ def aplicar_a_tomas(cur, nombres, etiquetas_usuario=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="VideoLabs — curador de fotos con IA")
+    ap = argparse.ArgumentParser(description="Video/FlyersLabs — curador de fotos con IA")
     ap.add_argument("--fotos", required=True)
     ap.add_argument("--tipo")
     ap.add_argument("--datos", help="propiedad.json (para --aplicar)")

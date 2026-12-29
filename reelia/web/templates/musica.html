@@ -20,7 +20,7 @@
   <div class="tarjeta">
     <h2>Temas subidos</h2>
     {% set pistas = lista_pistas() %}
-    {% if not pistas %}<p class="nota">Todavía no hay temas. Mientras tanto, los videos usan la música compuesta por VideoLabs.</p>{% endif %}
+    {% if not pistas %}<p class="nota">Todavía no hay temas. Mientras tanto, los videos usan la música compuesta por Video/FlyersLabs.</p>{% endif %}
     <table>
       {% for p in pistas %}
       <tr>
@@ -41,7 +41,7 @@
       </tr>
       {% endfor %}
     </table>
-    <h2 class="sub-seccion">Compuesta por VideoLabs</h2>
+    <h2 class="sub-seccion">Compuesta por Video/FlyersLabs</h2>
     <table>
       {% for valor, (nombre, desc) in estilos_musica.items() %}
       <tr><td><strong>{{ nombre }}</strong><br><span class="nota">{{ desc }}</span></td>

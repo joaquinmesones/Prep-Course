@@ -1,5 +1,5 @@
 """
-VideoLabs — Transcripción de voz (para subtítulos y para cortar silencios).
+Video/FlyersLabs — Transcripción de voz (para subtítulos y para cortar silencios).
 
 Usa faster-whisper, que corre en el propio servidor (sin costo por uso).
 La primera vez descarga el modelo (~470 MB para "small").
