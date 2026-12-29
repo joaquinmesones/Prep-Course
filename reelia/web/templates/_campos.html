@@ -5,21 +5,23 @@
       <label>Operación
         <select name="operacion">{% for o in ['Venta', 'Alquiler', 'Alquiler temporario'] %}<option {{ 'selected' if d.operacion == o }}>{{ o }}</option>{% endfor %}</select></label>
       <label>Tipo<input name="tipo" placeholder="departamento, casa, PH…" value="{{ d.tipo or '' }}" required></label>
-      <label class="doble">Ubicación<input name="ubicacion" placeholder="Barrio, ciudad" value="{{ d.ubicacion or '' }}" required></label>
+      <label class="doble">Ubicación{% if modo == 'flyer' %} <small class="nota">(barrio, calle, ciudad: separá con comas)</small>{% endif %}<input name="ubicacion" placeholder="{{ 'San Lorenzo Chico, Av. Circunvalación Oeste, Salta' if modo == 'flyer' else 'Barrio, ciudad' }}" value="{{ d.ubicacion or '' }}" required></label>
       <label>Moneda<select name="moneda">{% for m in ['USD', 'ARS'] %}<option {{ 'selected' if d.moneda == m }}>{{ m }}</option>{% endfor %}</select></label>
       <label>Precio<input name="precio" inputmode="numeric" placeholder="Vacío = “Consultá el precio”" value="{{ d.precio if d.precio is not none else '' }}"></label>
       <label>Ambientes<input name="ambientes" inputmode="numeric" value="{{ d.ambientes or '' }}"></label>
       <label>Dormitorios<input name="dormitorios" inputmode="numeric" value="{{ d.dormitorios or '' }}"></label>
       <label>Baños<input name="banos" inputmode="numeric" value="{{ d.banos or '' }}"></label>
-      <label>m² totales<input name="m2" inputmode="numeric" value="{{ d.m2_totales or '' }}"></label>
+      <label>{{ 'm² terreno' if modo == 'flyer' else 'm² totales' }}<input name="m2" inputmode="numeric" value="{{ d.m2_totales or '' }}"></label>
+      {% if modo == 'flyer' %}<label>m² cubiertos<input name="m2_cubiertos" inputmode="numeric" value="{{ d.m2_cubiertos or '' }}"></label>{% endif %}
       <label class="check"><input type="checkbox" name="cochera" {{ 'checked' if d.cochera }}> Tiene cochera</label>
     </div>
     <h3 class="sub-seccion">Texto adicional en la ficha <small>(opcional)</small></h3>
     <div class="campos">
       <label>Precio anterior <small class="nota">(se muestra tachado)</small><input name="precio_anterior" inputmode="numeric" placeholder="Ej: 80000" value="{{ d.precio_anterior if d.precio_anterior is not none else '' }}"></label>
       <label>{{ 'Cinta destacada sobre la foto' if modo == 'flyer' else 'Etiqueta destacada' }}<input name="texto_destacado" maxlength="28" placeholder="Ej: ¡Rebajado!, Oportunidad" value="{{ d.texto_destacado or '' }}"></label>
-      {% if modo == 'flyer' %}<label>Sello de la esquina<input name="sello" maxlength="24" placeholder="Ej: Apto crédito, Nuevo" value="{{ d.sello or '' }}"></label>{% endif %}
-      <label class="doble">Texto adicional<input name="texto_extra" maxlength="140" placeholder="Ej: Acepta permuta · Financiación en cuotas" value="{{ d.texto_extra or '' }}"></label>
+      {% if modo == 'flyer' %}<label>Sello de la esquina<input name="sello" maxlength="40" placeholder="Ej: Apta crédito hipotecario" value="{{ d.sello or '' }}"></label>{% endif %}
+      {% if modo == 'flyer' %}<label class="doble">Ideal para <small class="nota">(separá con “·”)</small><input name="ideal_para" maxlength="160" placeholder="Vivienda familiar · Oficinas · Estudios profesionales" value="{{ d.ideal_para or '' }}"></label>{% endif %}
+      <label class="doble">{{ 'Características extra' if modo == 'flyer' else 'Texto adicional' }}<input name="texto_extra" maxlength="{{ 240 if modo == 'flyer' else 140 }}" placeholder="Ej: Acepta permuta · Financiación en cuotas" value="{{ d.texto_extra or '' }}"></label>
     </div>
     <p class="nota">Con precio anterior, la ficha muestra “Antes <s>USD 80.000</s>” y el descuento (ej. −12%) si no ponés una etiqueta. El texto adicional aparece abajo de las características.</p>
     <label class="check ia" {{ 'hidden' if modo == 'flyer' }}><input type="checkbox" name="ficha" {{ 'checked' if d.get('ficha', True) }}>
@@ -29,6 +31,13 @@
 
   <section class="tarjeta">
     <h2><span class="paso">3</span> Tu marca</h2>
+    {% if modo == 'flyer' %}
+    {% set diseno = d.diseno_flyer or 'panorama' %}
+    <div class="opciones disenos">
+      <label><input type="radio" name="diseno_flyer" value="panorama" {{ 'checked' if diseno == 'panorama' }}><span><strong>Panorama</strong>Foto grande, precio en píldora, superficies e “Ideal para”</span></label>
+      <label><input type="radio" name="diseno_flyer" value="clasico" {{ 'checked' if diseno == 'clasico' }}><span><strong>Clásico</strong>Foto al medio, franja con el precio y características con íconos</span></label>
+    </div>
+    {% endif %}
     <div class="campos">
       <label>Inmobiliaria<input name="inmobiliaria" value="{{ d.inmobiliaria or '' }}"></label>
       <label>Asesor<input name="asesor" value="{{ d.asesor or '' }}"></label>

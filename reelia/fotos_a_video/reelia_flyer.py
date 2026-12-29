@@ -99,6 +99,32 @@ def icono(nombre, color, tam=78):
         linea((0.5, 0.1), (0.5, 0.62))
         linea((0.1, 0.5), (0.36, 0.5))
         linea((0.64, 0.5), (0.9, 0.5))
+    elif nombre == "edificio":
+        caja(0.22, 0.1, 0.78, 0.92, 0.02)
+        for fy in (0.24, 0.42, 0.6):
+            for fx in (0.34, 0.56):
+                d.rectangle((fx * t, fy * t, (fx + 0.1) * t, (fy + 0.1) * t), fill=c)
+        caja(0.42, 0.74, 0.58, 0.92, 0.01)
+    elif nombre == "maletin":
+        caja(0.08, 0.3, 0.92, 0.86, 0.08)
+        linea((0.36, 0.3), (0.36, 0.16), (0.64, 0.16), (0.64, 0.3))
+        linea((0.08, 0.52), (0.92, 0.52))
+        d.rectangle((0.44 * t, 0.46 * t, 0.56 * t, 0.58 * t), fill=c)
+    elif nombre == "terreno":
+        d.line([(0.06 * t, 0.84 * t), (0.26 * t, 0.2 * t), (0.74 * t, 0.2 * t), (0.94 * t, 0.84 * t),
+                (0.06 * t, 0.84 * t)], fill=c, width=g, joint="curve")
+        for x in (0.42, 0.58):
+            linea((x, 0.32), (x, 0.4))
+            linea((x, 0.56), (x, 0.64))
+    elif nombre == "sofa":
+        caja(0.18, 0.28, 0.82, 0.56, 0.06)
+        caja(0.06, 0.46, 0.94, 0.74, 0.08)
+        linea((0.16, 0.74), (0.16, 0.86))
+        linea((0.84, 0.74), (0.84, 0.86))
+    elif nombre == "pin":
+        d.ellipse((0.2 * t, 0.06 * t, 0.8 * t, 0.66 * t), fill=c)
+        d.polygon([(0.24 * t, 0.46 * t), (0.76 * t, 0.46 * t), (0.5 * t, 0.96 * t)], fill=c)
+        d.ellipse((0.38 * t, 0.24 * t, 0.62 * t, 0.48 * t), fill=(0, 0, 0, 0))
     else:  # "check": círculo con tilde
         d.ellipse((0.1 * t, 0.1 * t, 0.9 * t, 0.9 * t), outline=c, width=g)
         linea((0.3, 0.52), (0.45, 0.66), (0.72, 0.36))
@@ -128,7 +154,7 @@ def items_ficha(d):
 
 
 # --------------------------------------------------------------------- flyer
-def flyer(d, foto, salida):
+def flyer_clasico(d, foto, salida):
     marca = rf.hex_a_rgb(d.get("color_marca", "#F40009"))
     oscuro = oscurecer(marca)
     lienzo = Image.new("RGBA", (W, H), (255, 255, 255, 255))
@@ -156,13 +182,17 @@ def flyer(d, foto, salida):
     if sello:
         dr.polygon([(620, 0), (W, 0), (W, 175), (560, 175)], fill=marca + (255,))
         dr.polygon([(560, 175), (W, 175), (W, 190), (556, 190)], fill=oscuro + (255,))
-        palabras = sello.split()
-        lineas = [" ".join(palabras[:len(palabras) // 2 or 1]), " ".join(palabras[len(palabras) // 2 or 1:])]
-        lineas = [x for x in lineas if x]
-        fu = f("black", 46 if len(lineas) > 1 else 54)
+        tam = 54
+        while tam > 24:  # el tamaño más grande que entre en dos renglones al lado del tilde
+            fu = f("black", tam)
+            lineas = rf.partir_lineas(dr, sello, fu, 250, 2)
+            if not lineas[-1].endswith("…") and all(dr.textlength(x, font=fu) <= 250 for x in lineas):
+                break
+            tam -= 2
+        paso = int(fu.size * 1.05)
+        y_s = 88 - paso * len(lineas) // 2
         for i, ln in enumerate(lineas):
-            fu_l = ajustar(dr, ln, "black", fu.size, 300)
-            dr.text((680, 34 + i * 54 + (27 if len(lineas) == 1 else 0)), ln, font=fu_l, fill="white")
+            dr.text((674, y_s + i * paso), ln, font=fu, fill="white")
         ic = icono("check", (255, 255, 255), 96)
         lienzo.alpha_composite(ic, (W - 130, 40))
 
@@ -295,6 +325,292 @@ def flyer(d, foto, salida):
 
     lienzo.convert("RGB").save(salida, optimize=True)
     return salida
+
+
+# ------------------------------------------------- diseño "panorama" (por defecto)
+def icono_para(texto):
+    t = texto.lower()
+    for claves, nombre in ((("dormitor", "suite", "habitac"), "cama"), (("baño", "bano", "toilette"), "bano"),
+                           (("cochera", "garage", "vehícul", "auto"), "auto"),
+                           (("living", "comedor", "cocina", "estar"), "sofa"),
+                           (("oficina", "empresa", "corporat", "local", "comerc"), "edificio"),
+                           (("vivienda", "familia", "casa", "hogar"), "casa"),
+                           (("estudio", "profesional", "consultorio", "negocio", "minera", "inversi"), "maletin"),
+                           (("ambiente",), "ambientes"), (("terreno", "lote", "m²", "m2"), "terreno")):
+        if any(c in t for c in claves):
+            return nombre
+    return "check"
+
+
+def separar(texto):
+    return [" ".join(x.split()) for x in str(texto or "").replace("|", "·").replace(";", "·").split("·")
+            if x.strip()]
+
+
+def texto_con_numero(dr, xy, texto, fuente_, color, color_num, ancho, max_lineas=3):
+    """Escribe el texto en varias líneas; el número del principio (ej. "4 dormitorios") va en color."""
+    lineas = rf.partir_lineas(dr, texto, fuente_, ancho, max_lineas)
+    x, y = xy
+    paso = int(fuente_.size * 1.12)
+    for i, ln in enumerate(lineas):
+        primero, _, resto = ln.partition(" ")
+        if i == 0 and primero.replace(".", "").replace(",", "").isdigit():
+            dr.text((x, y), primero, font=fuente_, fill=color_num)
+            dr.text((x + dr.textlength(primero + " ", font=fuente_), y), resto, font=fuente_, fill=color)
+        else:
+            dr.text((x, y), ln, font=fuente_, fill=color)
+        y += paso
+    return y
+
+
+def sombra_texto(lienzo, xy, texto, fuente_, color=(255, 255, 255), radio=6):
+    capa = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
+    ImageDraw.Draw(capa).text((xy[0] + 2, xy[1] + 3), texto, font=fuente_, fill=(0, 0, 0, 200))
+    lienzo.alpha_composite(capa.filter(ImageFilter.GaussianBlur(radio)))
+    ImageDraw.Draw(lienzo).text(xy, texto, font=fuente_, fill=color)
+
+
+def flyer_panorama(d, foto, salida):
+    marca = rf.hex_a_rgb(d.get("color_marca", "#F40009"))
+    oscuro = oscurecer(marca, 0.62)
+    lienzo = Image.new("RGBA", (W, H), (255, 255, 255, 255))
+
+    # --- foto de fondo a todo el ancho, con degradé arriba (para el texto) y abajo (hacia blanco)
+    foto_h = 650
+    with Image.open(foto) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        im = ImageOps.fit(im, (W, foto_h), Image.LANCZOS, centering=(0.5, 0.55))
+    lienzo.paste(im, (0, 0))
+    deg = Image.new("L", (1, foto_h))
+    for y in range(foto_h):
+        deg.putpixel((0, y), int(max(0, 1 - y / 260) * 150))
+    lienzo.alpha_composite(Image.composite(Image.new("RGBA", (W, foto_h), (0, 0, 0, 255)),
+                                           Image.new("RGBA", (W, foto_h), (0, 0, 0, 0)),
+                                           deg.resize((W, foto_h))), (0, 0))
+    abajo = Image.new("L", (1, 120))
+    for y in range(120):
+        abajo.putpixel((0, y), int(y / 119 * 255))
+    lienzo.alpha_composite(Image.composite(Image.new("RGBA", (W, 120), (255, 255, 255, 255)),
+                                           Image.new("RGBA", (W, 120), (0, 0, 0, 0)),
+                                           abajo.resize((W, 120))), (0, foto_h - 120))
+    dr = ImageDraw.Draw(lienzo)
+
+    # --- arriba a la izquierda: "CASA EN / VENTA" en un bloque rojo inclinado
+    tipo = (str(d.get("tipo") or "propiedad").strip() or "propiedad").upper()
+    op = str(d.get("operacion") or "Venta").strip().upper()
+    l1, l2 = f"{tipo} EN", op
+    fu = f("black", 64)
+    while max(dr.textlength(l1, font=fu), dr.textlength(l2, font=fu)) > 330 and fu.size > 34:
+        fu = f("black", fu.size - 2)
+    ancho_bloque = int(max(dr.textlength(l1, font=fu), dr.textlength(l2, font=fu))) + 150
+    dr.polygon([(0, 0), (ancho_bloque + 60, 0), (ancho_bloque, 158), (0, 158)], fill=marca + (255,))
+    dr.polygon([(0, 158), (ancho_bloque, 158), (ancho_bloque - 4, 168), (0, 168)], fill=oscuro + (255,))
+    lienzo.alpha_composite(icono("casa", (255, 255, 255), 92), (14, 34))
+    dr.text((122, 14), l1, font=fu, fill="white")
+    dr.text((122, 14 + int(fu.size * 1.02)), l2, font=fu, fill="white")
+
+    # --- arriba a la derecha: ubicación en tres niveles (barrio / calle en cinta roja / ciudad)
+    partes = [x.strip() for x in str(d.get("ubicacion") or "").split(",") if x.strip()]
+    x_der = W - 36
+    zona = W - ancho_bloque - 120
+    y = 22
+    if partes:
+        fu_b = ajustar(dr, partes[0], "xbold", 60, zona - 80, 30)
+        tw = dr.textlength(partes[0], font=fu_b)
+        sombra_texto(lienzo, (x_der - tw, y), partes[0], fu_b)
+        lienzo.alpha_composite(icono("pin", (255, 255, 255), 62), (int(x_der - tw - 76), y + 8))
+        y += int(fu_b.size * 1.2)
+    if len(partes) > 1:
+        fu_c = ajustar(dr, partes[1], "bold", 36, zona - 60, 22)
+        tw = dr.textlength(partes[1], font=fu_c)
+        alto_c = int(fu_c.size * 1.45)
+        dr.polygon([(x_der - tw - 54, y), (x_der + 10, y), (x_der - 4, y + alto_c),
+                    (x_der - tw - 68, y + alto_c)], fill=marca + (255,))
+        dr.text((x_der - tw - 18, y + (alto_c - fu_c.size) // 2 - 4), partes[1], font=fu_c,
+                fill="white")
+        y += alto_c + 12
+    if len(partes) > 2:
+        resto = ", ".join(partes[2:])
+        fu_r = ajustar(dr, resto, "semi", 32, zona, 20)
+        sombra_texto(lienzo, (x_der - dr.textlength(resto, font=fu_r), y), resto, fu_r)
+
+    # --- cinta destacada sobre la foto (opcional)
+    cinta = (d.get("texto_destacado") or "").strip().upper()
+    if cinta:
+        fu_ci = ajustar(dr, cinta, "black_it", 42, 520, 24)
+        tw = dr.textlength(cinta, font=fu_ci)
+        yc = foto_h - 190
+        dr.polygon([(0, yc), (tw + 90, yc), (tw + 60, yc + 66), (0, yc + 66)], fill=(255, 205, 40, 255))
+        dr.text((34, yc + 10), cinta, font=fu_ci, fill=NEGRO)
+
+    # --- precio en píldora roja + sello (ej. Apta crédito hipotecario)
+    py = foto_h - 58
+    precio = rf.formatear_precio(d) or "Consultá el precio"
+    antes, descuento = rf.rebaja(d)
+    sello = (d.get("sello") or "").strip()
+    ancho_pildora = 540 if sello else W - 120
+    fu_p = ajustar(dr, precio, "black", 84, ancho_pildora - 100, 40)
+    tw_p = dr.textlength(precio, font=fu_p)
+    x0 = 60
+    alto_p = 104
+    sombra = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sombra).rounded_rectangle((x0 + 6, py + 10, x0 + tw_p + 110, py + alto_p + 10),
+                                             radius=34, fill=(0, 0, 0, 90))
+    lienzo.alpha_composite(sombra.filter(ImageFilter.GaussianBlur(10)))
+    dr.rounded_rectangle((x0, py, x0 + tw_p + 104, py + alto_p), radius=34, fill=marca + (255,))
+    dr.text((x0 + 52, py + (alto_p - fu_p.size) // 2 - 10), precio, font=fu_p, fill="white")
+    if antes:
+        ta = f"Antes {antes}" + (f"  -{descuento}%" if descuento else "")
+        fa = f("bold", 28)
+        dr.text((x0 + 18, py + alto_p + 8), ta, font=fa, fill=GRIS)
+        xn = x0 + 18 + dr.textlength("Antes ", font=fa)
+        caja = dr.textbbox((xn, py + alto_p + 8), antes, font=fa)
+        dr.line((xn - 3, (caja[1] + caja[3]) // 2 + 1, caja[2] + 3, (caja[1] + caja[3]) // 2 + 1),
+                fill=marca + (255,), width=4)
+    if sello:
+        xs = x0 + tw_p + 140
+        dr.line((xs, py + 22, xs, py + alto_p - 22), fill=marca + (255,), width=5)
+        lienzo.alpha_composite(icono("check", marca, 64), (int(xs + 24), py + 20))
+        ancho_s = W - (xs + 104) - 24
+        tam = 46
+        while tam > 26:  # el tamaño más grande que entre en dos renglones, sin cortar
+            fs = f("xbold", tam)
+            lineas = rf.partir_lineas(dr, sello, fs, ancho_s, 2)
+            if not lineas[-1].endswith("…") and all(dr.textlength(x, font=fs) <= ancho_s
+                                                     for x in lineas):
+                break
+            tam -= 2
+        paso = int(fs.size * 1.08)
+        yy = py + (alto_p - paso * len(lineas)) // 2 - 4
+        for ln in lineas:
+            dr.text((xs + 104, yy), ln, font=fs, fill=NEGRO)
+            yy += paso
+
+    # --- superficies (terreno | construidos) en una banda gris
+    y = py + alto_p + (48 if antes else 18)
+    sup = []
+    if d.get("m2_totales"):
+        sup.append(("Terreno:", f"{d['m2_totales']:,}".replace(",", ".") + " m²"))
+    if d.get("m2_cubiertos"):
+        sup.append(("Construidos:", f"{d['m2_cubiertos']:,}".replace(",", ".") + " m²"))
+    if sup:
+        alto_s = 84
+        dr.rounded_rectangle((16, y, W - 16, y + alto_s), radius=22, fill=(238, 238, 240, 255))
+        lienzo.alpha_composite(icono("terreno", NEGRO, 62), (64, y + 15))
+        dr.text((146, y + 22), "Superficies", font=f("bold", 40), fill=NEGRO)
+        dr.line((400, y + 14, 400, y + alto_s - 14), fill=(210, 210, 214), width=2)
+        ancho_c = (W - 16 - 420) // len(sup)
+        for i, (et, val) in enumerate(sup):
+            xs = 440 + i * ancho_c
+            dr.text((xs, y + 10), et, font=f("semi", 30), fill=NEGRO)
+            dr.text((xs, y + 42), val, font=f("black", 40), fill=oscuro + (255,))
+            if i < len(sup) - 1:
+                dr.line((xs + ancho_c - 30, y + 14, xs + ancho_c - 30, y + alto_s - 14),
+                        fill=(200, 200, 204), width=2)
+        y += alto_s + 20
+    else:
+        y += 10
+
+    # --- características (izquierda) e "Ideal para" (derecha)
+    items = []
+    if d.get("dormitorios"):
+        n = d["dormitorios"]
+        items.append(f"{n} dormitorio{'s' if n != 1 else ''}")
+    if d.get("banos"):
+        n = d["banos"]
+        items.append(f"{n} baño{'s' if n != 1 else ''}")
+    if d.get("ambientes"):
+        items.append(f"{d['ambientes']} ambientes")
+    if d.get("cochera"):
+        items.append("Cochera")
+    items += separar(d.get("texto_extra"))
+    ideal = separar(d.get("ideal_para"))[:6]
+
+    pie_y = H - 96
+
+    def pestana(x, y_, texto):
+        fe = f("black", 38)
+        tw_ = dr.textlength(texto, font=fe)
+        dr.polygon([(x, y_), (x + tw_ + 76, y_), (x + tw_ + 50, y_ + 56), (x, y_ + 56)],
+                   fill=marca + (255,))
+        dr.text((x + 30, y_ + 4), texto, font=fe, fill="white")
+
+    ancho_izq = 640 if ideal else W - 40
+    y_items = y + 74
+    alto_disp = pie_y - y_items - 8
+    if items:
+        pestana(0, y, "Características")
+        cols = 2 if len(items) > 3 else 1
+        ancho_col = (ancho_izq - 20) // cols
+        ancho_txt = ancho_col - 84
+        max_filas = max(1, alto_disp // 64)
+        items = items[:cols * max_filas]
+        por_col = math.ceil(len(items) / cols)
+        alto_item = min(100, alto_disp // por_col)
+        lineas_max = 3 if alto_item >= 96 else 2
+        tam = 32  # una sola letra para todos, la más grande que entre
+        while tam > 22:
+            fu_i = f("semi", tam)
+            paso = int(tam * 1.12)
+            if paso * lineas_max <= alto_item - 8 and all(
+                    not rf.partir_lineas(dr, it, fu_i, ancho_txt, lineas_max)[-1].endswith("…")
+                    for it in items):
+                break
+            tam -= 1
+        fu_i = f("semi", tam)
+        for idx, it in enumerate(items):
+            col, fila = idx // por_col, idx % por_col
+            x = 20 + col * ancho_col
+            yy = y_items + fila * alto_item
+            lienzo.alpha_composite(icono(icono_para(it), NEGRO, 50), (x, yy + 2))
+            texto_con_numero(dr, (x + 68, yy + 4), it, fu_i, NEGRO, oscuro + (255,),
+                             ancho_txt, lineas_max)
+        if cols == 2:
+            lx = 20 + ancho_col - 12
+            dr.line((lx, y_items + 6, lx, y_items + por_col * alto_item - 12),
+                    fill=(215, 215, 218), width=2)
+    if ideal:
+        x0i = ancho_izq + 14
+        dr.rounded_rectangle((x0i, y + 18, W + 20, pie_y - 14), radius=28,
+                             fill=(240, 240, 242, 255))
+        pestana(x0i, y, "Ideal para")
+        ancho_d = W - x0i - 100
+        tam = 32
+        while tam > 20 and any(dr.textlength(it, font=f("bold", tam)) > ancho_d for it in ideal):
+            tam -= 1
+        fu_d = f("bold", tam)
+        alto_ideal = max(46, min(66, (pie_y - 30 - y_items) // len(ideal)))
+        yy = y_items + 6
+        for it in ideal:
+            lienzo.alpha_composite(icono(icono_para(it), NEGRO, 44), (x0i + 26, yy))
+            dr.text((x0i + 86, yy + (44 - tam) // 2 - 3), it, font=fu_d, fill=NEGRO)
+            yy += alto_ideal
+
+    # --- pie: logo (y WhatsApp si hay)
+    dr.line((24, pie_y, W - 24, pie_y), fill=(225, 225, 228), width=2)
+    logo = d.get("logo")
+    contacto = " · ".join(x for x in (f"WhatsApp {d['whatsapp']}" if d.get("whatsapp") else "",
+                                       d.get("asesor") or "") if x)
+    if logo and os.path.exists(logo):
+        lg = Image.open(logo).convert("RGBA")
+        lg.thumbnail((420, 76), Image.LANCZOS)
+        lx = (W - lg.width) // 2 if not contacto else 40
+        lienzo.alpha_composite(lg, (lx, pie_y + (100 - lg.height) // 2))
+    if contacto:
+        fc = ajustar(dr, contacto, "bold", 32, W - 520)
+        dr.text((W - 40 - dr.textlength(contacto, font=fc), pie_y + 32), contacto, font=fc,
+                fill=oscuro + (255,))
+
+    lienzo.convert("RGB").save(salida, optimize=True)
+    return salida
+
+
+DISENOS = {"panorama": flyer_panorama, "clasico": flyer_clasico}
+
+
+def flyer(d, foto, salida):
+    """Dibuja el flyer con el diseño elegido en la ficha (por defecto, "panorama")."""
+    return DISENOS.get(d.get("diseno_flyer") or "panorama", flyer_panorama)(d, foto, salida)
 
 
 def main():

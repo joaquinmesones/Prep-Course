@@ -277,3 +277,4 @@ details.ayuda summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .pestanas a span { font-size: .78rem; font-weight: 500; background: var(--borde); color: var(--suave); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
 .pestanas a.activa { color: var(--marca); border-bottom-color: var(--marca); }
 .pestanas a.activa span { background: var(--marca); color: #fff; }
+.disenos { margin-bottom: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
