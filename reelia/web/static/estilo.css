@@ -278,3 +278,6 @@ details.ayuda summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .pestanas a.activa { color: var(--marca); border-bottom-color: var(--marca); }
 .pestanas a.activa span { background: var(--marca); color: #fff; }
 .disenos { margin-bottom: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+/* lo que tiene el atributo hidden nunca se muestra, aunque otro estilo le dé display */
+[hidden] { display: none !important; }

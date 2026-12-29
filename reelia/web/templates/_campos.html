@@ -23,10 +23,16 @@
       {% if modo == 'flyer' %}<label class="doble">Ideal para <small class="nota">(separá con “·”)</small><input name="ideal_para" maxlength="160" placeholder="Vivienda familiar · Oficinas · Estudios profesionales" value="{{ d.ideal_para or '' }}"></label>{% endif %}
       <label class="doble">{{ 'Características extra' if modo == 'flyer' else 'Texto adicional' }}<input name="texto_extra" maxlength="{{ 240 if modo == 'flyer' else 140 }}" placeholder="Ej: Acepta permuta · Financiación en cuotas" value="{{ d.texto_extra or '' }}"></label>
     </div>
+    {% if modo == 'flyer' %}
+    <p class="nota">Con precio anterior, el flyer muestra “Antes <s>USD 80.000</s>” y el descuento. La cinta va sobre la foto y el sello al lado del precio. Separá las características extra y “Ideal para” con “·”.</p>
+    {% else %}
     <p class="nota">Con precio anterior, la ficha muestra “Antes <s>USD 80.000</s>” y el descuento (ej. −12%) si no ponés una etiqueta. El texto adicional aparece abajo de las características.</p>
-    <label class="check ia" {{ 'hidden' if modo == 'flyer' }}><input type="checkbox" name="ficha" {{ 'checked' if d.get('ficha', True) }}>
+    {% endif %}
+    {% if modo == 'flyer' %}<input type="hidden" name="ficha" value="on">{% else %}
+    <label class="check ia"><input type="checkbox" name="ficha" {{ 'checked' if d.get('ficha', True) }}>
       <span><strong>Mostrar esta ficha durante todo el video</strong>
       Operación, precio, tipo, ubicación y características quedan fijos arriba de principio a fin.</span></label>
+    {% endif %}
   </section>
 
   <section class="tarjeta">
